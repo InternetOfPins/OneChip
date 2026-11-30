@@ -63,16 +63,16 @@ namespace hw::stm32 {
     static constexpr uint8_t BOOT0_bit =  0;  // BOOT0 pin (board header)
 
     // ── Serial (USART) ───────────────────────────────────────────
-    // Default CpuHz = 72 MHz (PLL ×9 from 8 MHz HSE / HSI)
+    // CpuHz = the USART's bus clock at 72 MHz PLL: APB2 72 MHz (USART1), APB1 36 MHz (USART2/3)
     template<uint32_t BaudRate = 115200UL, uint32_t CpuHz = 72000000UL>
     using Serial0 = hapi::APIOf<oneBus::UartAPI, oneBus::Uart<BaudRate>,
                                 Stm32UsartCore<0x40013800u, Stm32F1_Usart1_PA9_PA10, CpuHz>>;
 
-    template<uint32_t BaudRate = 115200UL, uint32_t CpuHz = 72000000UL>
+    template<uint32_t BaudRate = 115200UL, uint32_t CpuHz = 36000000UL>
     using Serial1 = hapi::APIOf<oneBus::UartAPI, oneBus::Uart<BaudRate>,
                                 Stm32UsartCore<0x40004400u, Stm32F1_Usart2_PA2_PA3, CpuHz>>;
 
-    template<uint32_t BaudRate = 115200UL, uint32_t CpuHz = 72000000UL>
+    template<uint32_t BaudRate = 115200UL, uint32_t CpuHz = 36000000UL>
     using Serial2 = hapi::APIOf<oneBus::UartAPI, oneBus::Uart<BaudRate>,
                                 Stm32UsartCore<0x40004800u, Stm32F1_Usart3_PB10_PB11, CpuHz>>;
 
