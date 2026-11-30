@@ -3,22 +3,32 @@
 #include <avr/io.h>
 #include <hapi/hapi.h>
 #include <oneBus/spi.h>
+#include <chips/avr/avrChipAlias.h>
 
 namespace hw::avr {
 
-  // HAPI hardware core — AVR SPI master, fixed pins (MOSI=PB3, SCK=PB5, MISO=PB4).
-  // SS=PB2 is set as output so the MSTR bit stays armed; per-device chip-select
+  // PORTB bit of each SPI pin
+  template<uint8_t Ss, uint8_t Mosi, uint8_t Miso, uint8_t Sck>
+  struct AvrSpiPins { static constexpr uint8_t ss = Ss, mosi = Mosi, miso = Miso, sck = Sck; };
+
+  namespace mega     { using SpiPins = AvrSpiPins<2,3,4,5>; }
+  namespace mega2560 { using SpiPins = AvrSpiPins<0,2,3,1>; }
+  namespace mega1284 { using SpiPins = AvrSpiPins<4,5,6,7>; }
+
+  // HAPI hardware core — AVR SPI master on the chip's fixed pins (Pins: the target's by default).
+  // SS is set as output so the MSTR bit stays armed; per-device chip-select
   // is the layer above (ChipSelect<>). Mode 0-3 (CPOL/CPHA). MSBFirst: DORD bit.
-  template<uint32_t CpuHz = 16000000UL, uint8_t Mode = 0, bool MSBFirst = true>
+  template<uint32_t CpuHz = 16000000UL, uint8_t Mode = 0, bool MSBFirst = true,
+           typename Pins = chip::SpiPins>
   struct AvrSpiCore {
     template<typename O>
     struct Part : O {
       using Base = O;
 
       static void spi_init(uint32_t speed) {
-        DDRB  |=  (1<<PB3)|(1<<PB5)|(1<<PB2);   // MOSI, SCK, SS outputs
-        DDRB  &= ~(1<<PB4);                        // MISO input
-        PORTB |=  (1<<PB2);                        // SS idle high
+        DDRB  |=  (1<<Pins::mosi)|(1<<Pins::sck)|(1<<Pins::ss);
+        DDRB  &= ~(1<<Pins::miso);
+        PORTB |=  (1<<Pins::ss);                   // SS idle high
 
         uint8_t spcr = (1<<SPE)|(1<<MSTR);
         if (!MSBFirst)    spcr |= (1<<DORD);
@@ -53,8 +63,8 @@ namespace hw::avr {
   // Use hw::avr::mega::Spi<> from OneBus/spi.h for new code.
   struct AvrSpiMaster {
     static void begin() {
-      DDRB  |= (1<<PB3)|(1<<PB5)|(1<<PB2);
-      PORTB |= (1<<PB2);
+      DDRB  |= (1<<chip::SpiPins::mosi)|(1<<chip::SpiPins::sck)|(1<<chip::SpiPins::ss);
+      PORTB |= (1<<chip::SpiPins::ss);
       SPCR   = (1<<SPE)|(1<<MSTR);
       SPSR  |= (1<<SPI2X);                    // FOSC/2
     }
@@ -77,21 +87,21 @@ namespace hw::avr {
     template<uint32_t Speed = 4000000UL, uint8_t Mode = 0,
              bool MSBFirst = true, uint32_t CpuHz = 16000000UL>
     using Spi = hapi::APIOf<oneBus::SpiAPI, oneBus::SpiMaster<Speed>,
-                            AvrSpiCore<CpuHz, Mode, MSBFirst>>;
+                            AvrSpiCore<CpuHz, Mode, MSBFirst, SpiPins>>;
   }
 
   namespace mega2560 {
     template<uint32_t Speed = 4000000UL, uint8_t Mode = 0,
              bool MSBFirst = true, uint32_t CpuHz = 16000000UL>
     using Spi = hapi::APIOf<oneBus::SpiAPI, oneBus::SpiMaster<Speed>,
-                            AvrSpiCore<CpuHz, Mode, MSBFirst>>;
+                            AvrSpiCore<CpuHz, Mode, MSBFirst, SpiPins>>;
   }
 
   namespace mega1284 {
     template<uint32_t Speed = 4000000UL, uint8_t Mode = 0,
              bool MSBFirst = true, uint32_t CpuHz = 16000000UL>
     using Spi = hapi::APIOf<oneBus::SpiAPI, oneBus::SpiMaster<Speed>,
-                            AvrSpiCore<CpuHz, Mode, MSBFirst>>;
+                            AvrSpiCore<CpuHz, Mode, MSBFirst, SpiPins>>;
   }
 
 } // hw::avr
