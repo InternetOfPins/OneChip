@@ -24,6 +24,8 @@ namespace hw::esp32 {
   struct Esp32TwiMaster {
     inline static oneBus::TwiCause _cause = oneBus::TwiCause::None;
 
+    static constexpr uint16_t maxWrite = I2C_BUFFER_LENGTH;   // Wire's TX buffer
+
     static void begin() { Wire.begin(SDA, SCL, SclHz); }
 
     // Wire buffers the transaction: the address is only put on the wire, and acknowledged, in end_write().

@@ -236,23 +236,24 @@ namespace hw::stm32 {
   // Board-specific namespace aliases for oneBus UART API
   // ============================================================
 
+  // CpuHz is the USART's own bus clock: USART1 is on APB2, USART2/3 on the slower APB1.
   namespace f1 {
     template<uint32_t BaudRate, uint32_t CpuHz = 72000000UL>
     using Serial0 = hapi::APIOf<oneBus::UartAPI, oneBus::Uart<BaudRate>,
                                 Stm32UsartCore<0x40013800u, Stm32F1_Usart1_PA9_PA10, CpuHz>>;
-    template<uint32_t BaudRate, uint32_t CpuHz = 72000000UL>
+    template<uint32_t BaudRate, uint32_t CpuHz = 36000000UL>
     using Serial1 = hapi::APIOf<oneBus::UartAPI, oneBus::Uart<BaudRate>,
                                 Stm32UsartCore<0x40004400u, Stm32F1_Usart2_PA2_PA3, CpuHz>>;
-    template<uint32_t BaudRate, uint32_t CpuHz = 72000000UL>
-    using Serial2 = hapi::APIOf<oneBus::UartAPI, oneBus::Uart<BaudRate>,
+    template<uint32_t BaudRate, uint32_t CpuHz = 36000000UL>
+    using Serial2 =hapi::APIOf<oneBus::UartAPI, oneBus::Uart<BaudRate>,
                                 Stm32UsartCore<0x40004800u, Stm32F1_Usart3_PB10_PB11, CpuHz>>;
   }
 
   namespace f4 {
-    template<uint32_t BaudRate, uint32_t CpuHz = 168000000UL>
+    template<uint32_t BaudRate, uint32_t CpuHz = 84000000UL>
     using Serial0 = hapi::APIOf<oneBus::UartAPI, oneBus::Uart<BaudRate>,
                                 Stm32UsartCore<0x40011000u, Stm32F4_Usart1_PA9_PA10, CpuHz>>;
-    template<uint32_t BaudRate, uint32_t CpuHz = 168000000UL>
+    template<uint32_t BaudRate, uint32_t CpuHz = 42000000UL>
     using Serial1 = hapi::APIOf<oneBus::UartAPI, oneBus::Uart<BaudRate>,
                                 Stm32UsartCore<0x40004400u, Stm32F4_Usart2_PA2_PA3, CpuHz>>;
   }

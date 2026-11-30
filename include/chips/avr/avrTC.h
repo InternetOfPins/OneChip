@@ -145,6 +145,8 @@ namespace avr {
       using Base = O;
       using Base::Base;
 
+      static constexpr uint16_t maxTop = sizeof(Regs::ocrA) == 1 ? 0xFF : 0xFFFF;
+
       static Regs& regs() {
         return *reinterpret_cast<Regs*>(BASE);
       }
@@ -225,6 +227,8 @@ namespace avr {
       using Base = O;
       using Base::Base;
 
+      static constexpr uint16_t maxTop = 0xFF;
+
       static volatile uint8_t& tccra()   { return *reinterpret_cast<volatile uint8_t*>(TCCRA_ADDR); }
       static volatile uint8_t& tccrb()   { return *reinterpret_cast<volatile uint8_t*>(TCCRB_ADDR); }
       static volatile uint8_t& tcnt()    { return *reinterpret_cast<volatile uint8_t*>(TCNT_ADDR); }
@@ -277,13 +281,14 @@ namespace avr {
   /// @brief CS1 prescaler table: 1, 8, 64, 256, 1024
   /// Used by TC0, TC1, TC3, TC4, TC5
   struct CS1Policy {
-    static constexpr int bestPrescale(unsigned long f) {
+    /// max: the timer's counter limit (0xFF for TC0)
+    static constexpr int bestPrescale(unsigned long f, unsigned long max = 0xFFFFUL) {
       unsigned long r = F_CPU / f;
-      if (r <= 0xFFFFUL)                          return 1;
-      if ((r >> 3)  <= 0xFFFFUL && (r >> 3)  > 0) return 8;
-      if ((r >> 6)  <= 0xFFFFUL && (r >> 6)  > 0) return 64;
-      if ((r >> 8)  <= 0xFFFFUL && (r >> 8)  > 0) return 256;
-      if ((r >> 10) <= 0xFFFFUL && (r >> 10) > 0) return 1024;
+      if (r <= max)                          return 1;
+      if ((r >> 3)  <= max && (r >> 3)  > 0) return 8;
+      if ((r >> 6)  <= max && (r >> 6)  > 0) return 64;
+      if ((r >> 8)  <= max && (r >> 8)  > 0) return 256;
+      if ((r >> 10) <= max && (r >> 10) > 0) return 1024;
       return 0;
     }
     static constexpr uint8_t prescaleCode(int p) {
@@ -299,15 +304,15 @@ namespace avr {
   /// @brief CS2 prescaler table: 1, 8, 32, 64, 128, 256, 1024
   /// Used by TC2 only (different prescaler set on ATmega)
   struct CS2Policy {
-    static constexpr int bestPrescale(unsigned long f) {
+    static constexpr int bestPrescale(unsigned long f, unsigned long max = 0xFFUL) {
       unsigned long r = F_CPU / f;
-      if (r <= 0xFFUL)                           return 1;
-      if ((r >> 3)  <= 0xFFUL && (r >> 3)  > 0) return 8;
-      if ((r >> 5)  <= 0xFFUL && (r >> 5)  > 0) return 32;
-      if ((r >> 6)  <= 0xFFUL && (r >> 6)  > 0) return 64;
-      if ((r >> 7)  <= 0xFFUL && (r >> 7)  > 0) return 128;
-      if ((r >> 8)  <= 0xFFUL && (r >> 8)  > 0) return 256;
-      if ((r >> 10) <= 0xFFUL && (r >> 10) > 0) return 1024;
+      if (r <= max)                          return 1;
+      if ((r >> 3)  <= max && (r >> 3)  > 0) return 8;
+      if ((r >> 5)  <= max && (r >> 5)  > 0) return 32;
+      if ((r >> 6)  <= max && (r >> 6)  > 0) return 64;
+      if ((r >> 7)  <= max && (r >> 7)  > 0) return 128;
+      if ((r >> 8)  <= max && (r >> 8)  > 0) return 256;
+      if ((r >> 10) <= max && (r >> 10) > 0) return 1024;
       return 0;
     }
     static constexpr uint8_t prescaleCode(int p) {
@@ -341,11 +346,11 @@ namespace avr {
       /// achieved frequency, or 0 if not achievable.
       static float play(float f, int duty = DEFAULT_DUTTY) {
         f *= 2;
-        int p = CSPolicy::bestPrescale((unsigned long)f);
+        int p = CSPolicy::bestPrescale((unsigned long)f, Base::maxTop);
         if (!p) return 0;
         unsigned long r = F_CPU / ((unsigned long)p * (unsigned long)f);
-        if (r > 0xFFFFUL) return 0;
-        Base::on((uint16_t)r, CSPolicy::prescaleCode(p), duty);
+        if (!r || r > Base::maxTop) return 0;
+        Base::on(uint16_t(r - 1), CSPolicy::prescaleCode(p), duty);   // CTC period is OCR+1 counts
         return F_CPU / (2.0f * p * r);
       }
     };
@@ -377,7 +382,7 @@ namespace avr {
     template<void(*fn)() = nullptr>
     using TC4 = hapi::APIOf<TimerAPI<>, Prescaler<CS1Policy>, TimerCore<tc16_regs, 0xA0, 0x39, 0x72, fn>>;
     template<void(*fn)() = nullptr>
-    using TC5 = hapi::APIOf<TimerAPI<>, Prescaler<CS1Policy>, TimerCore<tc16_regs, 0x120,0x40, 0x73, fn>>;
+    using TC5 = hapi::APIOf<TimerAPI<>, Prescaler<CS1Policy>, TimerCore<tc16_regs, 0x120,0x3A, 0x73, fn>>;
 
   } // mega2560
 
